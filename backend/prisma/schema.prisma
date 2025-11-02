@@ -1,0 +1,155 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+
+  FEMALE
+}
+
+enum CATEGORY {
+  THREE_DESIGN
+  GRAPHIC_DESIGN
+  WEB_DEVELOPMENT
+  SEO_MARKETING
+  FINANCE_ACCOUNTING
+  PERSONAL_DEVELOPMENT
+  OFFICE_PRODUCTIVITY
+  HR_MANAGEMENT
+}
+
+enum LEVELS {
+  ALL_LEVELS
+  BEGINNERS
+  INTERMEDIATE
+  EXPERT
+}
+
+enum FEATURES {
+  ALL_CAPTION
+  QUIZZES
+  CODING_EXERCISES
+  PRACTICE_TEST
+}
+
+enum PRICE {
+  PAID
+  FREE
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+}
+
+model User {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  password        String
+  fullName        String
+  nickName        String
+  Role            Role              @default(STUDENT)
+  dateOfBirth     DateTime
+  phoneNumber     String
+  isVerified      Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  profile         String            @default("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQGDvVMnDeGLpVz-3WeVLdCxiYCU3-4MKt1RaTS2t_YTA&s")
+  gender          Gender
+  chapters        Chapter[]
+  chaptersId      String[]          @default([])
+  enrollments     Enrollment[]
+  chapterProgress ChapterProgress[]
+
+  @@index([email])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([dateOfBirth])
+  @@map("users")
+}
+
+// not migrated already
+model Course {
+  id          String       @id @default(uuid())
+  courseName  String
+  category    CATEGORY
+  mentorName  String
+  mentorEmail String
+  rating      String
+  paid        PRICE
+  price       String
+  LEVEL       LEVELS
+  DURATION    String
+  features    FEATURES[]
+  description String
+  chapters    Chapter[]
+  enrollments Enrollment[]
+
+  @@index([category])
+  @@index([paid])
+  @@index([features])
+  @@index([LEVEL])
+  @@map("courses")
+}
+
+model Chapter {
+  id              Int               @id @default(autoincrement())
+  name            String
+  desc            String
+  url             String
+  Course          Course?           @relation(fields: [courseId], references: [id])
+  courseId        String?
+  User            User?             @relation(fields: [userId], references: [id])
+  userId          String?
+  chapterProgress ChapterProgress[]
+
+  @@index([userId])
+  @@index([courseId])
+  @@map("chapters")
+}
+
+model Enrollment {
+  id        String  @id @default(uuid())
+  student   User    @relation(fields: [studentId], references: [id])
+  studentId String
+  course    Course  @relation(fields: [courseId], references: [id])
+  courseId  String
+  completed Boolean @default(false)
+
+  @@unique([studentId, courseId])
+  @@map("enrollments")
+}
+
+model ChapterProgress {
+  id           Int      @id @default(autoincrement())
+  chapterId    Int
+  userId       String
+  completed    Boolean  @default(false)
+  progress     Float    @default(0.0)
+  // not used
+  lastAccessed DateTime @default(now())
+  chapter      Chapter  @relation(references: [id], fields: [chapterId])
+  user         User     @relation(references: [id], fields: [userId])
+
+  @@index([chapterId])
+  @@index([userId])
+}
+
+model OTP {
+  id        Int      @id @default(autoincrement())
+  otp       String
+  email     String
+  createdAt DateTime @default(now())
+    @@map("otp")
+}
